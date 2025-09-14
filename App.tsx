@@ -1,45 +1,36 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
+// App.tsx
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
-import {
-  SafeAreaProvider,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import HomeScreen from './src/features/assessment/screens/HomeScreen';
+import DetailsScreen from './src/features/assessment/screens/DetailsScreen';
+import WizardNavigator from './src/features/assessment/WizardNavigator';
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+// ⬇️ default export from the context file
+import { AssessmentFormProvider } from './src/features/assessment/state/AssessmentFormContext';
 
+const Stack = createNativeStackNavigator();
+const queryClient = new QueryClient();
+
+export default function App() {
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
-      <AppContent />
-    </SafeAreaProvider>
+    <QueryClientProvider client={queryClient}>
+      <AssessmentFormProvider>
+        <NavigationContainer>
+          <Stack.Navigator initialRouteName="Home">
+            <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Assessments' }} />
+            <Stack.Screen name="Details" component={DetailsScreen} options={{ title: 'Details' }} />
+            {/* This MUST be named 'create' because HomeScreen navigates to it */}
+            <Stack.Screen
+              name="create"
+              component={WizardNavigator}
+              options={{ title: 'New Assessment' }}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </AssessmentFormProvider>
+    </QueryClientProvider>
   );
 }
-
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-});
-
-export default App;
