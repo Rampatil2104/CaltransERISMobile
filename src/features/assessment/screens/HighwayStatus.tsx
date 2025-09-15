@@ -48,9 +48,9 @@ export default function HighwayStatus() {
         onChangeText={v => setData({ OpenedLanesCount: Number(v) || 0 })}
       />
 
-      <TouchableOpacity style={S.nextLink} onPress={() => navigation.navigate('ReviewSubmit')}>
-        <Text style={S.nextText}>Next</Text>
-      </TouchableOpacity>
+    <TouchableOpacity style={S.nextLink} onPress={() => navigation.navigate('PavementGroundStatus')}>
+  <Text style={S.nextText}>Next</Text>
+</TouchableOpacity>
     </View>
   );
 }

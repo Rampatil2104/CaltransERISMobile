@@ -2,22 +2,59 @@ import React, { createContext, useContext, useState, useCallback, useRef, useEff
 import AsyncStorage from '@react-native-async-storage/async-storage';
 export type AssessmentForm = {
   // General Info
+  Date?: string;                 // display only
+  DateReported?: string;         // display only
+  RecorderName?: string;
   District?: string;
   County?: string;
   Route?: string;
   PostMile?: number | string;
   Latitude?: string;
   Longitude?: string;
-   IncidentType?: string[];
+
   // Highway Status
   IsHighwayOpen?: boolean;
   IsLaneClosed?: boolean;
   IsShoulderClosed?: boolean;
   ClosedLanes?: number;
   OpenedLanesCount?: number;
+
+  // Incident Type
+  IncidentType?: string[];
+
+  // Pavement / Ground Status
+  PavementDistress?: boolean;
+  GroundCracks?: boolean;
+  Sinkhole?: boolean;
+  ShoulderDamage?: boolean;
+
+  // Material
+  MaterialList?: string[];
+
+  // Vegetation / Water content
+  VegetationOnSlope?: boolean;
+  IsDry?: boolean;
+  IsMoist?: boolean;
+  IsWet?: boolean;
+
+  // Water / Drainage
+  IsFlowingWater?: boolean;
+  DitchBlocked?: boolean;
+  CulvertBlocked?: boolean;
+
+  // Measurements
+  RoadwayEncroachedLength?: number;
+  RoadwayEncroachedWidth?: number;
+
+  // Actions
+  ImmediateActionsP1?: string[];
+  ImmediateActionsP2?: string[];
+  FollowUpActionsP1?: string[];
+  FollowUpActionsP2?: string[];
+
   // Notes
   Observations?: string;
-  // add more fields as you add screens…
+  
 };
 
 type Ctx = {

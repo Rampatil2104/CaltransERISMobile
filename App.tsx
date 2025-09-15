@@ -26,7 +26,8 @@ export default function App() {
             <Stack.Screen
               name="create"
               component={WizardNavigator}
-              options={{ title: 'New Assessment' }}
+              options={{ headerShown: false }} 
+              
             />
           </Stack.Navigator>
         </NavigationContainer>

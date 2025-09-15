@@ -1,109 +1,144 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator, StyleSheet, Alert } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import Geolocation from 'react-native-geolocation-service';
-import { check, request, openSettings, PERMISSIONS, RESULTS } from 'react-native-permissions';
+// src/features/assessment/screens/GeneralInfo.tsx
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useAssessmentForm } from '../state/AssessmentFormContext';
+import { requestLocationOnce } from '../../../lib/geo'; // adjust path if needed
 
-export default function GeneralInfo() {
-  const navigation = useNavigation<any>();
+
+
+
+export default function GeneralInfo({ navigation }: any) {
   const { data, setData } = useAssessmentForm();
 
-  const [busy, setBusy] = useState(false);
+  // Local editing state (avoids flicker while autosave runs in context)
+  const [district, setDistrict] = useState(data.District ?? '');
+  const [county, setCounty] = useState(data.County ?? '');
+  const [route, setRoute] = useState(data.Route ?? '');
+  const [postMile, setPostMile] = useState(String(data.PostMile ?? ''));
+  const [recorder, setRecorder] = useState((data as any).RecorderName ?? '');
 
-  const onUseGPS = async () => {
-    try {
-      setBusy(true);
-      // iOS only here; add Android if needed
-      const perm = PERMISSIONS.IOS.LOCATION_WHEN_IN_USE;
-      let status = await check(perm);
-      if (status === RESULTS.DENIED) status = await request(perm);
+  // Seed dates ONCE (don’t ever set state during render)
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (seeded.current) return;
+    seeded.current = true;
 
-      if (status !== RESULTS.GRANTED) {
-        Alert.alert(
-          'Location permission needed',
-          'Enable location permission in Settings to auto-fill GPS.',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Open Settings', onPress: () => openSettings().catch(() => {}) },
-          ],
-        );
-        return;
-      }
+    const nowIso = new Date().toISOString();
+    const patch: any = {};
+    if (!data.Date) patch.Date = nowIso;
+    if (!(data as any).DateIncidentReported) patch.DateIncidentReported = nowIso;
+    if (Object.keys(patch).length) setData(patch);
+  }, [data.Date, (data as any).DateIncidentReported, setData]);
 
-      await new Promise<void>((resolve, reject) => {
-        Geolocation.getCurrentPosition(
-          pos => {
-            const { latitude, longitude } = pos.coords;
-            setData({ Latitude: String(latitude), Longitude: String(longitude) });
-            resolve();
-          },
-          err => reject(err),
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
-        );
-      });
-    } catch (e: any) {
-      Alert.alert('GPS error', e?.message ?? 'Unable to get current location');
-    } finally {
-      setBusy(false);
-    }
+  // Push local edits to context (called from onChangeText/onPress)
+  const sync = useCallback(() => {
+    setData({
+      District: district,
+      County: county,
+      Route: route,
+      PostMile: postMile ? Number(postMile) : 0,
+      RecorderName: recorder,
+    });
+  }, [district, county, route, postMile, recorder, setData]);
+const useGPS = async () => {
+  try {
+    const { latitude, longitude } = await requestLocationOnce();
+    setData({ Latitude: String(latitude), Longitude: String(longitude) });
+    Alert.alert('GPS', `Lat: ${latitude.toFixed(6)}, Lon: ${longitude.toFixed(6)}`);
+  } catch (e: any) {
+    Alert.alert('GPS error', e?.message ?? 'Unable to get location');
+  }
+};
+
+  const goNext = () => {
+    sync();
+    navigation.navigate('IncidentType');
   };
 
+  // You asked “can I also not change the data manually?” → set editable={false}
+  const datesLine1 = data.Date ? new Date(data.Date).toLocaleString() : '';
+  const datesLine2 = (data as any).DateIncidentReported
+    ? new Date((data as any).DateIncidentReported).toLocaleString()
+    : '';
+
   return (
-    <View style={S.wrap}>
-      <Text style={S.section}>General Info</Text>
+    <View style={styles.wrap}>
+      <Text style={styles.section}>General Info</Text>
 
+      <Text style={styles.label}>Date</Text>
+      <TextInput style={styles.input} value={datesLine1} editable={false} />
+
+      <Text style={styles.label}>District</Text>
       <TextInput
-        style={S.input}
+        style={styles.input}
+        value={district}
+        onChangeText={setDistrict}
+        onBlur={sync}
         placeholder="District"
-        value={data.District ?? ''}
-        onChangeText={v => setData({ District: v })}
-      />
-      <TextInput
-        style={S.input}
-        placeholder="County"
-        value={data.County ?? ''}
-        onChangeText={v => setData({ County: v })}
-      />
-      <TextInput
-        style={S.input}
-        placeholder="Route"
-        value={data.Route ?? ''}
-        onChangeText={v => setData({ Route: v })}
-      />
-      <TextInput
-        style={S.input}
-        placeholder="Post Mile"
-        keyboardType="numeric"
-        value={data.PostMile?.toString() ?? ''}
-        onChangeText={v => setData({ PostMile: v })}
       />
 
-      <TouchableOpacity style={S.gpsBtn} onPress={onUseGPS} disabled={busy}>
-        {busy ? <ActivityIndicator /> : <Text>Use GPS</Text>}
+      <Text style={styles.label}>County</Text>
+      <TextInput
+        style={styles.input}
+        value={county}
+        onChangeText={setCounty}
+        onBlur={sync}
+        placeholder="County"
+      />
+
+      <Text style={styles.label}>Route</Text>
+      <TextInput
+        style={styles.input}
+        value={route}
+        onChangeText={setRoute}
+        onBlur={sync}
+        placeholder="Route"
+      />
+
+      <Text style={styles.label}>Post Mile</Text>
+      <TextInput
+        style={styles.input}
+        value={postMile}
+        onChangeText={setPostMile}
+        onBlur={sync}
+        keyboardType="numeric"
+        placeholder="Post Mile"
+      />
+
+      <Text style={[styles.label, { marginTop: 14 }]}>Date Reported</Text>
+      <TextInput style={styles.input} value={datesLine2} editable={false} />
+
+      <Text style={styles.label}>Recorder / Contractor Name</Text>
+      <TextInput
+        style={styles.input}
+        value={recorder}
+        onChangeText={setRecorder}
+        onBlur={sync}
+        placeholder="Recorder / Contractor"
+      />
+
+      <TouchableOpacity style={[styles.btn, styles.btnGhost]} onPress={useGPS}>
+        <Text style={styles.btnGhostText}>Use GPS</Text>
       </TouchableOpacity>
 
-      {data.Latitude && data.Longitude ? (
-        <Text style={S.gpsText}>
-          GPS: {data.Latitude}, {data.Longitude}
-        </Text>
-      ) : null}
-
-      <TouchableOpacity style={S.nextLink} onPress={() => navigation.navigate('IncidentType')}>
-        <Text style={S.nextText}>Next: Incident Type</Text>
+      <TouchableOpacity style={[styles.btn, styles.btnPrimary]} onPress={goNext}>
+        <Text style={styles.btnPrimaryText}>Next: Incident Type</Text>
       </TouchableOpacity>
     </View>
   );
 }
 
-const S = StyleSheet.create({
+const styles = StyleSheet.create({
   wrap: { flex: 1, padding: 16, backgroundColor: '#fff' },
   section: { fontWeight: '700', marginBottom: 8 },
+  label: { fontSize: 12, color: '#6b7280', marginTop: 8 },
   input: {
-    height: 40, borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 6, paddingHorizontal: 10, marginVertical: 6,
+    height: 40, borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 6,
+    paddingHorizontal: 10, backgroundColor: '#fff',
   },
-  gpsBtn: { height: 40, borderRadius: 6, borderWidth: 1, borderColor: '#D1D5DB', alignItems: 'center', justifyContent: 'center', marginVertical: 8 },
-  gpsText: { color: '#4B5563', marginBottom: 8 },
-  nextLink: { marginTop: 8, alignItems: 'center' },
-  nextText: { color: '#2563eb' },
+  btn: { height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginTop: 14 },
+  btnGhost: { borderWidth: 1, borderColor: '#e5e7eb' },
+  btnGhostText: { color: '#111827', fontWeight: '600' },
+  btnPrimary: { backgroundColor: '#2563eb' },
+  btnPrimaryText: { color: '#fff', fontWeight: '600' },
 });
