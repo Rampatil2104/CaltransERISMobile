@@ -1,57 +1,78 @@
 import React from 'react';
-import { View, Text, Button, Alert } from 'react-native';
-import { useAssessmentForm } from '../state/AssessmentFormContext';
+import { View, Text, TouchableOpacity, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAssessmentForm } from '../state/AssessmentFormContext';
 import { api } from '../../../lib/api';
 
 export default function ReviewSubmit({ navigation }: any) {
-  const { data, reset, clearDraft } = useAssessmentForm();
   const qc = useQueryClient();
+  const { data, reset, clearDraft } = useAssessmentForm();
 
-  const createMutation = useMutation({
-    mutationFn: async () => {
-      const payload = {
-        // profile basics
-        District: data.District,
-        County: data.County,
-        Route: data.Route,
+  //            ⬇️ result type | error type | variables type
+  const createMutation = useMutation<number, Error, void>({
+    mutationFn: async (): Promise<number> => {
+      const profile = {
+        District: data.District ?? '',
+        County: data.County ?? '',
+        Route: data.Route ?? '',
         PostMile: Number(data.PostMile) || 0,
-        Latitude: data.Latitude,
-        Longitude: data.Longitude,
-        // NEW
-  Date: data.Date, // optional – server will fall back to NOW()
-  DateIncidentReported: data.DateIncidentReported,
-  RecorderName: data.RecorderName,
-        // details
-        IncidentType: data.IncidentType || [],
+        Latitude: data.Latitude ?? null,
+        Longitude: data.Longitude ?? null,
+        Date: data.Date,
+        DateIncidentReported: (data as any).DateIncidentReported,
+        RecorderName: (data as any).RecorderName ?? '',
+      };
+
+      const r1 = await api.post('/AssessmentProfile', profile);
+      const id: number = r1.data.AssessmentID;
+
+      const details: any = {
         IsHighwayOpen: !!data.IsHighwayOpen,
         IsLaneClosed: !!data.IsLaneClosed,
         IsShoulderClosed: !!data.IsShoulderClosed,
-        ClosedLanes: typeof data.ClosedLanes === 'number' ? data.ClosedLanes : Number(data.ClosedLanes) || 0,
-        OpenedLanesCount: typeof data.OpenedLanesCount === 'number' ? data.OpenedLanesCount : Number(data.OpenedLanesCount) || 0,
-        Observations: data.Observations || null,
+        ClosedLanes: Number(data.ClosedLanes) || 0,
+        RoadwayEncroachedLength: Number((data as any).RoadwayEncroachedLength) || 0,
+        RoadwayEncroachedWidth: Number((data as any).RoadwayEncroachedWidth) || 0,
+        Observations: data.Observations ?? '',
       };
-      const res = await api.post('/AssessmentProfile', payload);
-      return res.data; // { AssessmentID }
+      await api.post(`/AssessmentProfile/${id}/details`, details);
+
+      return id;
     },
-    onSuccess: async (r:any) => {
-      qc.invalidateQueries({ queryKey: ['assessments'] });
-      await clearDraft().catch(() => {});
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['assessments'] });
       reset();
-      navigation.navigate('Details', { id: r.AssessmentID });
+      await clearDraft();
+      Alert.alert('Saved', 'Assessment created.');
+      navigation.navigate('Home');
     },
-    onError: (e:any) => Alert.alert('Error', e.message || 'Failed to submit'),
+    onError: (e) => {
+      Alert.alert('Error', e.message || 'Unknown error');
+    },
   });
 
   return (
-    <View style={{ padding: 16, gap: 12 }}>
-      <Text style={{ fontWeight: '700' }}>Review & Submit</Text>
-      <Text>District: {data.District}</Text>
-      <Text>County: {data.County}</Text>
-      <Text>Route: {data.Route}</Text>
-      <Text>Post Mile: {String(data.PostMile ?? '')}</Text>
-      {data.Latitude && data.Longitude ? <Text>GPS: {data.Latitude}, {data.Longitude}</Text> : null}
-      <Button title={createMutation.isPending ? 'Submitting…' : 'Submit'} onPress={() => createMutation.mutate()} />
+    <View style={S.wrap}>
+      <Text style={S.title}>Review & Submit</Text>
+
+      <TouchableOpacity
+        style={S.btn}
+        onPress={() => createMutation.mutate()}
+        disabled={createMutation.isPending}
+      >
+        {createMutation.isPending ? (
+          <ActivityIndicator />
+        ) : (
+          <Text style={S.btnText}>Submit</Text>
+        )}
+      </TouchableOpacity>
     </View>
   );
 }
+
+const S = StyleSheet.create({
+  wrap: { flex: 1, padding: 16, backgroundColor: '#fff' },
+  title: { fontWeight: '700', marginBottom: 12 },
+  btn: { height: 44, backgroundColor: '#2563eb', borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  btnText: { color: '#fff', fontWeight: '600' },
+});

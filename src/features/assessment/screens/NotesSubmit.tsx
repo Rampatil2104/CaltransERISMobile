@@ -1,119 +1,101 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Button, Alert } from 'react-native';
-import { useAssessmentForm } from '../state/AssessmentFormContext';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { View, Text, TextInput, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { api } from '../../../lib/api';
+import { Section } from '../components/ui';
+import { useAssessmentForm } from '../state/AssessmentFormContext';
+
+// NotesSubmit.tsx (top)
+const API_BASE =
+  (globalThis as any).process?.env?.EXPO_PUBLIC_API_BASE ??
+  'http://127.0.0.1:8080';
 
 export default function NotesSubmit() {
   const nav = useNavigation<any>();
-  const qc = useQueryClient();
-  const { data, setData, reset, clearDraft, saveDraftNow } = useAssessmentForm();
-  const [notes, setNotes] = useState<string>(data.Observations ?? '');
+  const { data, setData } = useAssessmentForm();
 
-  const create = useMutation({
-    mutationFn: async () => {
-      const profile = {
-        District: data.District,
-        County: data.County,
-        Route: data.Route,
-        PostMile: Number(data.PostMile) || 0,
-        Latitude: data.Latitude,
-        Longitude: data.Longitude,
-      };
+  const [notes, setNotes] = useState<string>(String((data as any)?.Observations ?? ''));
+  const [busy, setBusy] = useState(false);
+  
+const commit = () =>
+  (setData as any)((prev: any) => ({ ...prev, Observations: notes }));
 
-      const details: any = {
-        // Highway
-        IsHighwayOpen: !!data.IsHighwayOpen,
-        IsLaneClosed: !!data.IsLaneClosed,
-        IsShoulderClosed: !!data.IsShoulderClosed,
-        ClosedLanes: Number(data.ClosedLanes) || 0,
-        OpenedLanesCount: Number(data.OpenedLanesCount) || 0,
-        // Types
-        IncidentType: data.IncidentType ?? [],
-        // Pavement/Ground
-        PavementDistress: !!(data as any).PavementDistress,
-        GroundCracks: !!(data as any).GroundCracks,
-        Sinkhole: !!(data as any).Sinkhole,
-        ShoulderDamage: !!(data as any).ShoulderDamage,
-        // Material
-        Material_Rock: !!(data as any).Material_Rock,
-        Material_Soil: !!(data as any).Material_Soil,
-        Material_Debris: !!(data as any).Material_Debris,
-        // Vegetation/Water
-        VegetationOnSlope: !!(data as any).VegetationOnSlope,
-        IsDry: !!(data as any).IsDry,
-        IsMoist: !!(data as any).IsMoist,
-        IsWet: !!(data as any).IsWet,
-        // Water/Drainage
-        IsFlowingWater: !!(data as any).IsFlowingWater,
-        DitchBlocked: !!(data as any).DitchBlocked,
-        CulvertBlocked: !!(data as any).CulvertBlocked,
-        // Measurements
-        RoadwayEncroachedLength: Number((data as any).RoadwayEncroachedLength) || 0,
-        RoadwayEncroachedWidth: Number((data as any).RoadwayEncroachedWidth) || 0,
-        // Immediate Actions
-        IA_CloseLane: !!(data as any).IA_CloseLane,
-        IA_CloseShoulder: !!(data as any).IA_CloseShoulder,
-        IA_TrafficControl: !!(data as any).IA_TrafficControl,
-        IA_Signage: !!(data as any).IA_Signage,
-        IA_ClearDebris: !!(data as any).IA_ClearDebris,
-        IA_TempShoring: !!(data as any).IA_TempShoring,
-        IA_Sandbags: !!(data as any).IA_Sandbags,
-        IA_TempDrainage: !!(data as any).IA_TempDrainage,
-        // Follow-up
-        FU_DesignRepair: !!(data as any).FU_DesignRepair,
-        FU_LabTesting: !!(data as any).FU_LabTesting,
-        FU_EnvReview: !!(data as any).FU_EnvReview,
-        FU_NotifyGeotech: !!(data as any).FU_NotifyGeotech,
-        FU_Survey: !!(data as any).FU_Survey,
-        FU_VegetationMgmt: !!(data as any).FU_VegetationMgmt,
-        FU_CulvertClean: !!(data as any).FU_CulvertClean,
-        FU_Monitor: !!(data as any).FU_Monitor,
-        // Notes
-        Observations: notes?.trim() || undefined,
-      };
-
-      // convenience combined create (server upserts details too)
-      const res = await api.post('/AssessmentProfile', { ...profile, ...details });
-      return res.data.AssessmentID as number;
-    },
-    onSuccess: async (id: number) => {
-      await saveDraftNow(); // optional safety
-      await clearDraft();
-      reset();
-      qc.invalidateQueries({ queryKey: ['assessments'] });
-      nav.navigate('Details', { id });
-    },
-    onError: (e: any) => {
-      Alert.alert('Error', e?.response?.data?.message || e?.message || 'Submit failed');
-    },
-  });
-
-  const goBack = () => {
-    setData({ Observations: notes });
+  const back = () => {
+    commit();
     nav.goBack();
   };
 
+  const submit = async () => {
+    try {
+      commit();
+      const id = (data as any)?.AssessmentID;
+      if (!id) {
+        Alert.alert('Missing ID', 'No AssessmentID found. Create/save the assessment first.');
+        return;
+      }
+      setBusy(true);
+      const res = await fetch(`${API_BASE}/api/AssessmentProfile/${id}/details`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ Observations: notes }),
+      });
+      if (!res.ok) throw new Error(`Server responded ${res.status}`);
+      // go to a “done” screen or home. Adjust to your flow.
+      nav.navigate('ReviewSubmit'); // or nav.navigate('HomeScreen')
+    } catch (e: any) {
+      Alert.alert('Submit failed', e?.message ?? 'Unknown error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <View style={{ padding: 16, gap: 12 }}>
-      <Text style={{ fontWeight: '700' }}>Observations & Notes</Text>
+    <View style={S.wrap}>
+      <Section title="Observation and Notes" />
+      <Text style={S.hint}>
+        Landslide moving/developing rate, pavement/ground cracks with measurements; slope/bedding
+        orientations; site access; potential causes; constraints; additional notes on checked boxes;
+        site history; map cracks (location, length, displacements, depth, direction).
+      </Text>
+
       <TextInput
+        style={S.area}
+        multiline
+        textAlignVertical="top"
+        placeholder="Type your observations here…"
         value={notes}
         onChangeText={setNotes}
-        placeholder="Add notes…"
-        multiline
-        style={{ borderWidth: 1, borderColor: '#e5e7eb', borderRadius: 8, padding: 12, minHeight: 160 }}
       />
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}><Button title="Back" onPress={goBack} /></View>
-        <View style={{ flex: 1 }}>
-          <Button
-            title={create.isPending ? 'Submitting…' : 'Submit'}
-            onPress={() => create.mutate()}
-          />
-        </View>
+
+      <View style={S.rowBtns}>
+        <TouchableOpacity style={S.btn} onPress={back} disabled={busy}>
+          <Text>Back</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={[S.btn, S.btnPrimary]} onPress={submit} disabled={busy}>
+          {busy ? <ActivityIndicator color="#fff" /> : <Text style={S.btnPrimaryText}>Submit</Text>}
+        </TouchableOpacity>
       </View>
     </View>
   );
 }
+
+const S = StyleSheet.create({
+  wrap: { flex: 1, backgroundColor: '#fff', padding: 16 },
+  hint: { color: '#4B5563', fontSize: 12, lineHeight: 18, marginBottom: 8 },
+  area: {
+    minHeight: 160,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 15,
+    backgroundColor: '#fff',
+  },
+  rowBtns: { flexDirection: 'row', gap: 12, marginTop: 12 },
+  btn: {
+    flex: 1, height: 44, borderRadius: 8,
+    alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: '#E5E7EB',
+  },
+  btnPrimary: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
+  btnPrimaryText: { color: '#fff', fontWeight: '600' },
+});

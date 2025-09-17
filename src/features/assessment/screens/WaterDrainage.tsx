@@ -1,51 +1,76 @@
+// src/features/assessment/screens/WaterDrainage.tsx
 import React, { useState } from 'react';
-import { View, Text, Switch, Button } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useAssessmentForm } from '../state/AssessmentFormContext';
+import { Section, CheckRow } from '../components/ui';
+
+// Local type only for this screen
+type DrainageState = {
+  CloggedInlet: boolean;
+  CompromisedDrains: boolean;
+  SurfaceRunoff: boolean;
+  TorrentSurgeFlood: boolean;
+  ImpactedAdjacentUtilities: boolean;
+  ImpactedAdjacentProperties: boolean;
+  ImpactedAdjacentStructures: boolean;
+};
 
 export default function WaterDrainage() {
   const nav = useNavigation<any>();
   const { data, setData } = useAssessmentForm();
 
-  const [state, setState] = useState({
-    IsFlowingWater: !!(data as any).IsFlowingWater,
-    DitchBlocked: !!(data as any).DitchBlocked,
-    CulvertBlocked: !!(data as any).CulvertBlocked,
+  const [state, setState] = useState<DrainageState>({
+    CloggedInlet: !!(data as any).CloggedInlet,
+    CompromisedDrains: !!(data as any).CompromisedDrains,
+    SurfaceRunoff: !!(data as any).SurfaceRunoff,
+    TorrentSurgeFlood: !!(data as any).TorrentSurgeFlood,
+    ImpactedAdjacentUtilities: !!(data as any).ImpactedAdjacentUtilities,
+    ImpactedAdjacentProperties: !!(data as any).ImpactedAdjacentProperties,
+    ImpactedAdjacentStructures: !!(data as any).ImpactedAdjacentStructures,
   });
 
-  const toggle = (k: keyof typeof state) =>
-    setState(p => ({ ...p, [k]: !p[k] }));
+  const toggle = (k: keyof DrainageState) =>
+    setState(prev => ({ ...prev, [k]: !prev[k] }));
 
-  const next = () => { setData(state); nav.navigate('Measurements'); };
-  const back = () => { setData(state); nav.goBack(); };
+  // IMPORTANT: functional set so types always align with context value
+const commit = () => setData({ ...data, ...state });
+
+  const next = () => { commit(); nav.navigate('Measurements'); };
+  const back = () => { commit(); nav.goBack(); };
+  const addPhoto = () => { commit(); nav.navigate('Photos', { section: 'WaterDrainage' }); };
 
   return (
-    <View style={{ padding: 16, gap: 14 }}>
-      <Text style={{ fontWeight: '700' }}>Water / Drainage</Text>
+    <View style={S.wrap}>
+      <Section title="Water / Drainage" />
 
-      <Row label="Flowing water" value={state.IsFlowingWater} onChange={() => toggle('IsFlowingWater')} />
-      <Row label="Ditch blocked" value={state.DitchBlocked} onChange={() => toggle('DitchBlocked')} />
-      <Row label="Culvert blocked" value={state.CulvertBlocked} onChange={() => toggle('CulvertBlocked')} />
+      <CheckRow label="Clogged inlet" value={state.CloggedInlet} onChange={() => toggle('CloggedInlet')} />
+      <CheckRow label="Compromised drains" value={state.CompromisedDrains} onChange={() => toggle('CompromisedDrains')} />
+      <CheckRow label="Surface runoff" value={state.SurfaceRunoff} onChange={() => toggle('SurfaceRunoff')} />
+      <CheckRow label="Torrent / Surge / Flood" value={state.TorrentSurgeFlood} onChange={() => toggle('TorrentSurgeFlood')} />
 
-      <Button title="Back" onPress={back} />
-      <Button title="Next: Measurements" onPress={next} />
+      <Text style={S.subhead}>Impacted / May be impacted</Text>
+      <CheckRow label="Adjacent utilities" value={state.ImpactedAdjacentUtilities} onChange={() => toggle('ImpactedAdjacentUtilities')} />
+      <CheckRow label="Adjacent properties" value={state.ImpactedAdjacentProperties} onChange={() => toggle('ImpactedAdjacentProperties')} />
+      <CheckRow label="Adjacent structures" value={state.ImpactedAdjacentStructures} onChange={() => toggle('ImpactedAdjacentStructures')} />
+
+      <TouchableOpacity style={S.btnGhost} onPress={addPhoto}><Text style={S.btnGhostText}>ADD PHOTO</Text></TouchableOpacity>
+
+      <View style={S.rowBtns}>
+        <TouchableOpacity style={S.btn} onPress={back}><Text>Back</Text></TouchableOpacity>
+        <TouchableOpacity style={[S.btn, S.btnPrimary]} onPress={next}><Text style={S.btnPrimaryText}>Next</Text></TouchableOpacity>
+      </View>
     </View>
   );
 }
 
-function Row({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text>{label}</Text>
-      <Switch value={value} onValueChange={onChange} />
-    </View>
-  );
-}
+const S = StyleSheet.create({
+  wrap: { flex: 1, padding: 16, backgroundColor: '#fff' },
+  subhead: { marginTop: 12, marginBottom: 4, fontWeight: '600', color: '#374151' },
+  rowBtns: { flexDirection: 'row', gap: 12, marginTop: 12 },
+  btn: { flex: 1, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#e5e7eb' },
+  btnPrimary: { backgroundColor: '#2563eb', borderColor: '#2563eb' },
+  btnPrimaryText: { color: '#fff', fontWeight: '600' },
+  btnGhost: { marginTop: 12, height: 44, borderRadius: 8, borderWidth: 1, borderColor: '#e5e7eb', alignItems: 'center', justifyContent: 'center' },
+  btnGhostText: { fontWeight: '600' },
+});

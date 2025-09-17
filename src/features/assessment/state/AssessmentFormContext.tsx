@@ -12,24 +12,49 @@ export type AssessmentForm = {
   Latitude?: string;
   Longitude?: string;
 
+  // Inspector / project (General Info part 2)
+  InspectorLastName?: string;
+  InspectorFirstName?: string;
+  InspectorSNumber?: string; // keep as string so leading zeros aren’t lost
+  ProjectID?: string;
+
+DistrictContactLastName?: string;
+  DistrictContactFirstName?: string;
+  DistrictContactSNumber?: string;
+  DistrictContactPhone?: string;
+  DistrictContactCellPhone?: string;
   // Highway Status
   IsHighwayOpen?: boolean;
   IsLaneClosed?: boolean;
   IsShoulderClosed?: boolean;
   ClosedLanes?: number;
-  OpenedLanesCount?: number;
-
+    // NEW
+  IsOneWayClosed?: boolean;
+  IsTwoWayClosed?: boolean;
   // Incident Type
   IncidentType?: string[];
 
   // Pavement / Ground Status
-  PavementDistress?: boolean;
-  GroundCracks?: boolean;
-  Sinkhole?: boolean;
-  ShoulderDamage?: boolean;
-
+  HasPavementGroundCracks?: boolean;
+CrackLengthFt?: number | string;
+HorizontalDispIn?: number | string;
+VerticalDispIn?: number | string;
+CrackDepthIn?: number | string;
+SettlementIn?: number | string;
+BulgeIn?: number | string;
+IndentedByRocks?: boolean;
   // Material
-  MaterialList?: string[];
+  // Material (PDF)
+  IsRock?: boolean;
+  IsBedding?: boolean;
+  IsJoints?: boolean;
+  IsFractures?: boolean;
+  IsSoil?: boolean;
+
+  ClayPercent?: number;   // %
+  SiltPercent?: number;   // %
+  SandPercent?: number;   // %
+  GravelPercent?: number; // %
 
   // Vegetation / Water content
   VegetationOnSlope?: boolean;
@@ -45,16 +70,59 @@ export type AssessmentForm = {
   // Measurements
   RoadwayEncroachedLength?: number;
   RoadwayEncroachedWidth?: number;
-
+  TreesCoveragePct?: number; // %
+   ShrubsCoveragePct?: number;
+  GroundcoverCoveragePct?: number;
+  IsSeep?: boolean;
+  IsSpring?: boolean;
   // Actions
   ImmediateActionsP1?: string[];
   ImmediateActionsP2?: string[];
   FollowUpActionsP1?: string[];
   FollowUpActionsP2?: string[];
-
+Distribution?: 'Advancing' | 'Retrogressing' | 'Enlarging' | 'Widening' | 'Moving' | 'Confined';
   // Notes
   Observations?: string;
-  
+  // Follow-up (P1)
+OpenHighwayTrafficFU?: boolean;
+OpenHighwayShoulderFU?: boolean;
+DewaterWithHorizontalDrainsFU?: boolean;
+ConstructTemporaryShoringFU?: boolean;
+ButtressToeFU?: boolean;
+PlaceRockSlopeProtectionFU?: boolean;
+RoutineVisualMonitorFU?: boolean;
+ReconstructSlopeOriginalFU?: boolean;
+FollowUpCount?: number;
+  // Follow-up Actions (P2)
+IsReconstructSlopeWithGeosynthetics?: boolean;
+IsRepairCulvertOrDrainagePipe?: boolean;
+IsInstallErosionControlByLandscape?: boolean;
+IsSurveySiteByDistrictSurvey?: boolean;
+IsPerformGeologicalMapping?: boolean;
+IsPerformSubsurfaceExploration?: boolean;
+IsPerformDetailedDesignAndPlans?: boolean;
+};
+export type AssessmentFormData = {
+  // Water/Drainage
+  CloggedInlet?: boolean;
+  CompromisedDrains?: boolean;
+  SurfaceRunoff?: boolean;
+  TorrentSurgeFlood?: boolean;
+  ImpactedAdjacentUtilities?: boolean;
+  ImpactedAdjacentProperties?: boolean;
+  ImpactedAdjacentStructures?: boolean;
+
+  // Follow-up Actions P2
+  IsReconstructSlopeWithGeosynthetics?: boolean;
+  IsRepairCulvertOrDrainagePipe?: boolean;
+  IsInstallErosionControlByLandscape?: boolean;
+  IsSurveySiteByDistrictSurvey?: boolean;
+  IsPerformGeologicalMapping?: boolean;
+  IsPerformSubsurfaceExploration?: boolean;
+  IsPerformDetailedDesignAndPlans?: boolean;
+
+  // (You can keep adding other fields as the app grows…)
+  Observations?: string; 
 };
 
 type Ctx = {

@@ -185,13 +185,69 @@ app.post('/api/AssessmentProfile/:id/details', async (req, res) => {
     if (!id) return res.status(400).json({ error: 'bad_id' });
 
     const body = req.body || {};
-    const allowedKeys = new Set([
-      'IsHighwayOpen','IsLaneClosed','IsShoulderClosed',
-      'ClosedLanes','OpenedLanesCount',
-      'IncidentType','IsFall','IsTopple','IsSlide','IsFlow','IsSpread','IsCompound',
-      'Observations','RoadwayEncroachedLength','RoadwayEncroachedWidth',
-      'IsDry','IsMoist','IsWet','IsFlowingWater'
-    ]);
+const allowedKeys = new Set([
+  // Highway Status
+  'IsHighwayOpen','IsLaneClosed','IsShoulderClosed','ClosedLanes','OneWayClosed','TwoWayClosed',
+
+  // Slope / Landslide Status
+  'IncidentType','IsFall','IsTopple','IsSlide','IsSpread','IsFlow','IsCompound',
+  'IsAdvancing','IsRetrogressing','IsEnlarging','IsWidening','IsMoving','IsConfined',
+
+  // Pavement / Ground Status
+  'HasPavementGroundCracks','CrackLengthFt','HorizontalDispIn','VerticalDispIn',
+  'CrackDepthIn','SettlementIn','BulgeIn','IndentedByRocks',
+
+  // Material
+  'IsRock','IsBedding','IsJoints','IsFractures','IsSoil',
+  'ClayPercent','SiltPercent','SandPercent','GravelPercent',
+
+  // Vegetation on Slope / Water Content
+  'TreesCoveragePct','ShrubsCoveragePct','GroundcoverCoveragePct',
+  'IsDry','IsMoist','IsWet','IsFlowing','IsSeep','IsSpring',
+
+  // Water / Drainage
+  'CloggedInlet','CompromisedDrains','SurfaceRunoff','TorrentSurgeFlood',
+  'ImpactedAdjacentUtilities','ImpactedAdjacentProperties','ImpactedAdjacentStructures',
+
+  // Measurements
+'SlopeHeightFt','OriginalSlopeDegA','LandslideWidthFt','LandslideLengthFt',
+'MainScarpHeightFt','LandslideSlopeDegB','RoadwayEncroachedLength','RoadwayEncroachedWidth',
+
+  // Misc
+  'Observations',
+  //
+  'OpenHighwayTraffic',
+'OpenHighwayShoulder',
+'CloseHighwayOne',
+'CloseHighwayBoth',
+'RemoveLandslideDebris',
+'PlaceKRailOrFence',
+'CoverSlopeWithPlastic',
+'DivertSurfaceRunoff',
+'RemoveCulvertBlockage',
+//immetdiate actions pt2
+// Add to allowedKeys Set
+'DewaterWithPumpTrench',
+'DewaterWithHorizontalDrains',
+'ConstructTemporaryShoring',
+'ButtressToeOfLandslide',
+'PlaceRockSlopeProtection',
+'RoutineVisualMonitor',
+'ReconstructSlopeOriginal',
+'ReconstructSlopeGeosynthetics',
+// Follow-up Actions (P1)
+'OpenHighwayTrafficFU','OpenHighwayShoulderFU','DewaterWithHorizontalDrainsFU',
+'ConstructTemporaryShoringFU','ButtressToeFU','PlaceRockSlopeProtectionFU',
+'RoutineVisualMonitorFU','ReconstructSlopeOriginalFU','FollowUpCount',
+// Follow-up Actions P2
+'IsReconstructSlopeWithGeosynthetics',
+'IsRepairCulvertOrDrainagePipe',
+'IsInstallErosionControlByLandscape',
+'IsSurveySiteByDistrictSurvey',
+'IsPerformGeologicalMapping',
+'IsPerformSubsurfaceExploration',
+'IsPerformDetailedDesignAndPlans',
+]);
 
     const payload = { AssessmentID: id };
     for (const [k, v] of Object.entries(body)) {
@@ -203,7 +259,25 @@ app.post('/api/AssessmentProfile/:id/details', async (req, res) => {
         payload[k] = toBit(v);
       } else if (/(Lanes|Length|Width|Count)$/i.test(k)) {
         payload[k] = toInt(v, 0);
-      } else {
+      } else if(/(Lanes|Length|Width|Count|Ft|Deg)$/i.test(k)) {
+         payload[k] = toInt(v, 0);
+      }
+      else if (typeof v === 'boolean') {
+  payload[k] = toBit(v);
+}
+    
+      else if (k.startsWith('Is') || [
+  'OpenHighwayTraffic','OpenHighwayShoulder','CloseHighwayOne','CloseHighwayBoth',
+  'RemoveLandslideDebris','PlaceKRailOrFence','CoverSlopeWithPlastic',
+  'DivertSurfaceRunoff','RemoveCulvertBlockage',
+  // part 2
+  'DewaterWithPumpTrench','DewaterWithHorizontalDrains','ConstructTemporaryShoring',
+  'ButtressToeOfLandslide','PlaceRockSlopeProtection','RoutineVisualMonitor',
+  'ReconstructSlopeOriginal','ReconstructSlopeGeosynthetics'
+].includes(k)) {
+  payload[k] = toBit(v);
+}
+      else {
         payload[k] = v;
       }
     }
